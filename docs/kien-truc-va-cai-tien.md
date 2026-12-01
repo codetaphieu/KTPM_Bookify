@@ -249,6 +249,21 @@ Kịch bản gồm 50 người dùng ảo tìm kiếm liên tục với khoảng
 - Outbox chỉ xử lý khoảng 1 sự kiện mỗi giây, thấp hơn tốc độ đặt phòng trong kịch bản. Khi kết thúc đo còn khoảng 150 trên 300 sự kiện chưa xử lý, và bảng đọc chậm hơn dữ liệu gốc khoảng 40 giây ở trung vị, 74 giây ở p95. Cần tăng `BatchSize` hoặc rút ngắn chu kỳ Outbox.
 - Ở mức 1 triệu booking, đặt phòng mất khoảng 480 đến 560 ms ở trung vị trong cả hai phiên bản, so với khoảng 80 ms ở mức 10 nghìn. Phía ghi vẫn kiểm tra trùng trên bảng `bookings` chỉ có chỉ mục theo `apartment_id`, nên cải tiến 1 không tác động tới phần này.
 
+#### Cải tiến 1 trên CPU Kaggle
+
+Để có phần cứng cố định theo yêu cầu đề bài, tầng CSDL của cải tiến 1 được đo lại trong notebook Kaggle chạy CPU: Intel Xeon 2,20 GHz, 4 nhân, 31 GB RAM, PostgreSQL 16.16. Dữ liệu và truy vấn giống hệt phép đo trên máy cá nhân. Mỗi số là trung vị của 5 lần chạy.
+
+| Số booking | Truy vấn cũ ms | Truy vấn mới ms | Nhanh hơn | Khoảng ngày cho kết quả khác |
+|---|---|---|---|---|
+| 10 000 | 3,53 | 0,69 | 5 lần | 0 trên 300 |
+| 100 000 | 34,13 | 0,84 | 40 lần | 0 trên 300 |
+| 1 000 000 | 520,01 | 1,44 | 362 lần | 0 trên 300 |
+
+- Xu hướng giống phép đo trên máy cá nhân: truy vấn cũ tăng gần tuyến tính theo số booking, truy vấn mới gần như không đổi.
+- CPU Kaggle chậm hơn nên truy vấn cũ ở mức 1 triệu booking mất 520 ms, so với 382 ms trên máy cá nhân.
+- Kết quả tìm kiếm của hai truy vấn trùng khớp trên cả 300 khoảng ngày ở mọi mức dữ liệu.
+- Cách chạy lại nằm trong `benchmark/kaggle`.
+
 #### Cải tiến 2
 
 Kịch bản gửi cùng lúc 200 yêu cầu đặt phòng vào 5 căn hộ. Mỗi căn hộ có 20 khoảng ngày không giao nhau, mỗi khoảng có 2 yêu cầu giống hệt nhau. Kết quả đúng là 100 đơn được nhận, 100 đơn bị từ chối và không có đơn đặt trùng.
@@ -266,7 +281,7 @@ Kịch bản gửi cùng lúc 200 yêu cầu đặt phòng vào 5 căn hộ. M�
 
 #### Điều kiện và giới hạn của phép đo
 
-- Phép đo chạy trên một máy cá nhân cố định, chưa chạy trên CPU Kaggle.
+- Tầng CSDL của cải tiến 1 được đo trên CPU Kaggle. Độ trễ API, số lượt tìm mỗi giây và toàn bộ cải tiến 2 cần API, Keycloak và Redis chạy cùng lúc, trong khi notebook Kaggle không có Docker, nên các phần này đo trên máy cá nhân cố định.
 - Nhánh cải tiến 1 không biên dịch được do lỗi định dạng IDE0037. Khi đo, việc kiểm tra định dạng lúc build được tắt cho cả ba phiên bản, không ảnh hưởng hành vi chạy.
 - Nhánh cải tiến 1 chưa có migration, nên bảng đọc và khóa chính `apartment_id`, `date` được tạo bằng script đo.
 - Mức ghi log được hạ xuống Warning cho mọi phiên bản để việc ghi log không làm nhiễu số liệu.
