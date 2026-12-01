@@ -1,3 +1,3 @@
-time="2026-11-11T13:59:32Z" level=info msg="Lần 1: HTTP 201, mã đơn 1218c06b-1338-4b28-98fe-a511f545ca1c" source=console
-time="2026-11-11T13:59:32Z" level=info msg="Lần 2: HTTP 400, mã đơn undefined" source=console
-time="2026-11-11T13:59:32Z" level=info msg="Kết luận: không trả về cùng một đơn" source=console
+time="2026-12-01T19:34:54Z" level=info msg="Lần 1: HTTP 201, mã đơn feffc83f-9d6c-409a-979a-642aa7ddfebf" source=console
+time="2026-12-01T19:34:54Z" level=info msg="Lần 2: HTTP 400, mã đơn undefined" source=console
+time="2026-12-01T19:34:54Z" level=info msg="Kết luận: không trả về cùng một đơn" source=console

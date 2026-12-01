@@ -89,11 +89,14 @@ flowchart TD
 
 | | Cải tiến 1 | Cải tiến 2 |
 |---|---|---|
-| Nhánh | `feature/optimize-apartment-search` | `feature/booking-queue-per-apartment` |
+| Nhánh gốc | `feature/optimize-apartment-search` | `feature/booking-queue-per-apartment` |
+| Nhánh đã sửa | `fix/cai-tien-1-read-model` | `fix/cai-tien-2-booking-queue` |
 | Bài toán | Tìm phòng phải suy ra kết quả từ toàn bộ booking mỗi lần tìm | Đặt hai khoảng ngày khác nhau của cùng căn hộ vẫn bị báo trùng lịch |
 | Gốc vấn đề | Tìm kiếm phụ thuộc vào bảng `bookings` của phía ghi | Khóa lạc quan đặt trên cả căn hộ, không theo khoảng ngày |
 | Hướng giải quyết | Thêm bảng đọc tính sẵn ngày bận, cập nhật qua Outbox | Đặt phòng bất đồng bộ qua hàng đợi chia theo căn hộ |
 | Cái giá phải trả | Kết quả tìm kiếm có thể chậm hơn dữ liệu gốc | Client phải xử lý trạng thái chờ và hệ thống có thêm job nền |
+
+Hai nhánh đã sửa được gộp vào nhánh `feature/gop-cai-tien` để kiểm tra hai cải tiến chạy cùng nhau.
 
 ### Cải tiến 1: Tách mô hình đọc cho tìm kiếm căn hộ
 
@@ -122,14 +125,14 @@ flowchart TD
 
 Bảng `apartment_booked_dates` lưu mỗi ngày bận của mỗi căn hộ thành một dòng. Tìm kiếm chỉ cần đối chiếu căn hộ với các ngày trong khoảng cần tìm, không còn đụng đến bảng `bookings`. Phía đặt phòng vẫn kiểm tra trùng trên dữ liệu gốc, nên bảng đọc có chậm cũng không gây đặt trùng.
 
-Bảng đọc được cập nhật bất đồng bộ. Khi đơn được tạo, domain event đi qua Outbox, và `BookingReservedDomainEventHandler` ghi từng ngày bận vào bảng đọc.
+Bảng đọc được cập nhật bất đồng bộ qua Outbox. `ApartmentBookedDatesProjection` nhận ba sự kiện: khi đơn được đặt thì ghi các ngày bận, khi đơn bị từ chối hoặc bị hủy thì xóa các ngày đó. Handler chạy lại nhiều lần vẫn cho cùng kết quả, nên một sự kiện bị xử lý lặp không làm sai bảng đọc.
 
 ```mermaid
 flowchart TD
     C["Client"]
     S["GET /api/v1/apartments<br/>NOT EXISTS trên bảng đọc"]
     B["POST /api/v1/bookings<br/>Vẫn kiểm tra trùng trên dữ liệu gốc"]
-    O["Outbox và Quartz job<br/>BookingReservedDomainEventHandler"]
+    O["Outbox và Quartz job<br/>ApartmentBookedDatesProjection"]
 
     subgraph PG["Cùng một PostgreSQL"]
         R[("apartment_booked_dates<br/>Bảng đọc, mỗi ngày bận một dòng")]
@@ -144,14 +147,19 @@ flowchart TD
     O --> R
 ```
 
-#### Hạn chế của bản hiện thực
+#### Những điểm đã sửa so với nhánh gốc
+
+- Thêm migration tạo `apartment_booked_dates` với khóa chính căn hộ và ngày, chỉ mục theo `booking_id`, và điền sẵn dữ liệu từ các booking đang có.
+- Tách việc cập nhật bảng đọc khỏi handler gửi email thành `ApartmentBookedDatesProjection`, có thêm xử lý xóa ngày khi đơn bị từ chối hoặc bị hủy.
+- Rút chu kỳ Outbox từ 10 giây xuống 1 giây và tăng lô từ 10 lên 50 sự kiện.
+- Bỏ bảng `apartment_daily_availability` không được đọc, bỏ `[AllowAnonymous]` trên `POST /api/v1/bookings`, bỏ các thay đổi cấu hình máy cá nhân.
+- Nhánh sửa được dựng trên `main` mới nhất và build được khi bật kiểm tra định dạng.
+
+#### Hạn chế còn lại
 
 - Bảng đọc nằm trong cùng PostgreSQL, nên cải tiến giảm chi phí mỗi lần tìm nhưng chưa tách tài nguyên giữa đọc và ghi.
-- Nhánh chưa có migration tạo `apartment_booked_dates` và `apartment_daily_availability`, nên phải tạo bảng thủ công trước khi chạy.
-- Bảng `apartment_daily_availability` mới chỉ được ghi và chưa có truy vấn nào đọc.
-- Chưa có handler xóa ngày bận khi đơn bị từ chối hoặc bị hủy, nên các ngày đó vẫn hiển thị là bận.
-- Outbox chạy 10 giây một lần với mỗi lần 10 message, nên bảng đọc có thể chậm hơn dữ liệu gốc khi tải cao.
-- Nhánh này đang gắn `[AllowAnonymous]` cho `POST /api/v1/bookings`, cần gỡ trước khi merge.
+- Bảng đọc vẫn chậm hơn dữ liệu gốc khoảng nửa giây đến một giây.
+- Phía ghi vẫn kiểm tra trùng trên `bookings`, nên đặt phòng ở dữ liệu lớn vẫn chậm nếu không có cải tiến 2.
 
 ### Cải tiến 2: Đặt phòng qua hàng đợi theo từng căn hộ
 
@@ -159,7 +167,7 @@ flowchart TD
 
 Mỗi lần đặt phòng, `Booking.Reserve` cập nhật `LastBookedOnUtc` của căn hộ, và dòng căn hộ có cột phiên bản `Version`. Hai request đọc cùng phiên bản thì request lưu sau bị từ chối. `ReserveBookingCommandHandler` biến lỗi này thành `Booking.Overlap`, nên người thua nhận lỗi trùng lịch dù ngày không hề trùng.
 
-Với căn hộ nhiều người quan tâm, nhiều request bị lỗi oan sau khi hệ thống đã xử lý xong. Mỗi request còn giữ kết nối CSDL suốt thời gian xử lý, nên đợt đặt phòng dồn dập dễ làm nghẽn API.
+Với căn hộ nhiều người quan tâm, nhiều request bị lỗi oan sau khi hệ thống đã xử lý xong. Các request còn tranh nhau cùng một dòng căn hộ, nên đợt đặt phòng dồn dập làm tăng độ trễ API.
 
 #### Kiến trúc cũ
 
@@ -219,35 +227,49 @@ flowchart TD
     G --> DB
 ```
 
-#### Hạn chế của bản hiện thực
+#### Những điểm đã sửa so với nhánh gốc
 
-- `GetBookingQuery` vẫn được cache 1 phút, nên client hỏi lại có thể đọc phải trạng thái `Processing` đã cũ. Cần bỏ cache cho truy vấn này.
+- Bỏ cache cho `GetBookingQuery`. Trạng thái đơn đổi ngay sau khi hàng đợi xử lý, nên cache 1 phút khiến client hỏi lại vẫn thấy `Processing`. Bỏ cache cũng loại trường hợp trả dữ liệu từ cache mà không kiểm tra chủ đơn.
+
+#### Hạn chế còn lại
+
 - Hàng đợi là bảng trong PostgreSQL, nên đơn giản khi vận hành nhưng vẫn dùng chung tài nguyên với CSDL chính.
-- Job quét định kỳ nên mỗi đơn có thể chờ thêm đến khoảng một giây trước khi được xử lý.
+- Job quét định kỳ nên mỗi đơn chờ thêm đến khoảng một giây trước khi được xử lý.
 - Đặt phòng không còn hoàn tất ngay, client phải xử lý trạng thái chờ.
 
 ### Kết quả đánh giá
 
-Môi trường đo là một máy MacBook Pro chip Intel Core i9-9880H, 32 GB RAM. Mọi phiên bản chạy trong Docker với cùng cấu hình: API có 4 CPU và 2 GB RAM, PostgreSQL 16 có 4 CPU và 2 GB RAM. Mỗi số liệu là trung vị của 3 lần đo. Script, cách chạy và số liệu gốc nằm trong thư mục `benchmark`.
+Các phép đo dưới đây chạy trên bản đã sửa của từng cải tiến và trên bản gộp hai cải tiến, so với `main`.
+
+Môi trường đo là một máy MacBook Pro chip Intel Core i9-9880H, 32 GB RAM. Mọi phiên bản chạy trong Docker với cùng cấu hình: API có 4 CPU và 2 GB RAM, PostgreSQL 16 có 4 CPU và 2 GB RAM. Mỗi số liệu là trung vị của 3 lần đo. Script, cách chạy và số liệu gốc nằm trong thư mục `benchmark`, số liệu trước khi sửa nằm trong `benchmark/results-truoc-khi-sua`.
 
 #### Cải tiến 1
 
 Kịch bản gồm 50 người dùng ảo tìm kiếm liên tục với khoảng ngày ngẫu nhiên trong 45 giây, đồng thời có 2 lượt đặt phòng mỗi giây. Dữ liệu có 100 căn hộ và 3 mức booking lịch sử.
 
-| Số booking | Phiên bản | Thời gian SQL ms | Tìm kiếm p50 ms | Tìm kiếm p95 ms | Lượt tìm mỗi giây |
-|---|---|---|---|---|---|
-| 10 000 | Trước | 3,16 | 94,2 | 189,2 | 553 |
-| 10 000 | Sau | 0,65 | 9,7 | 54,9 | 2 975 |
-| 100 000 | Trước | 31,26 | 717,1 | 1 793,5 | 60 |
-| 100 000 | Sau | 0,69 | 9,5 | 59,6 | 2 763 |
-| 1 000 000 | Trước | 382,49 | 9 673,8 | 28 004,9 | 4 |
-| 1 000 000 | Sau | 0,69 | 11,9 | 69,8 | 2 002 |
+| Số booking | Phiên bản | Thời gian SQL ms | Tìm kiếm p50 ms | Tìm kiếm p95 ms | Lượt tìm mỗi giây | Đặt phòng p95 ms |
+|---|---|---|---|---|---|---|
+| 10 000 | Trước | 3,25 | 92,5 | 185,2 | 587 | 203,1 |
+| 10 000 | Cải tiến 1 | 0,52 | 8,2 | 54,9 | 3 407 | 79,2 |
+| 10 000 | Gộp hai cải tiến | 0,54 | 8,1 | 54,9 | 3 408 | 83,3 |
+| 100 000 | Trước | 31,08 | 702,5 | 1 694,9 | 62 | 310,7 |
+| 100 000 | Cải tiến 1 | 0,68 | 8,8 | 58,9 | 3 010 | 103,3 |
+| 100 000 | Gộp hai cải tiến | 0,77 | 8,9 | 58,7 | 2 976 | 88,2 |
+| 1 000 000 | Trước | 374,93 | 9 013,0 | 26 712,7 | 4 | 777,7 |
+| 1 000 000 | Cải tiến 1 | 0,76 | 12,5 | 72,3 | 1 912 | 757,5 |
+| 1 000 000 | Gộp hai cải tiến | 1,08 | 10,7 | 69,1 | 2 187 | 95,8 |
 
-- Truy vấn mới giữ quanh 0,7 ms ở mọi mức dữ liệu, còn truy vấn cũ tăng gần tuyến tính từ 3 ms lên 382 ms. Ở mức 1 triệu booking, truy vấn cũ đọc khoảng 506 nghìn block bộ đệm, truy vấn mới chỉ đọc 402 block.
-- Ở mức 1 triệu booking, bản cũ chỉ phục vụ 4 lượt tìm mỗi giây và có 12 lượt tìm thất bại, còn bản mới phục vụ khoảng 2 000 lượt mỗi giây.
-- Kết quả tìm kiếm của bản mới giống hệt bản cũ trên 300 khoảng ngày thử ở cả ba mức dữ liệu.
-- Outbox chỉ xử lý khoảng 1 sự kiện mỗi giây, thấp hơn tốc độ đặt phòng trong kịch bản. Khi kết thúc đo còn khoảng 150 trên 300 sự kiện chưa xử lý, và bảng đọc chậm hơn dữ liệu gốc khoảng 40 giây ở trung vị, 74 giây ở p95. Cần tăng `BatchSize` hoặc rút ngắn chu kỳ Outbox.
-- Ở mức 1 triệu booking, đặt phòng mất khoảng 480 đến 560 ms ở trung vị trong cả hai phiên bản, so với khoảng 80 ms ở mức 10 nghìn. Phía ghi vẫn kiểm tra trùng trên bảng `bookings` chỉ có chỉ mục theo `apartment_id`, nên cải tiến 1 không tác động tới phần này.
+| Số booking | Phiên bản | Kết quả khác bản cũ | Độ trễ bảng đọc p50 ms | Độ trễ bảng đọc p95 ms |
+|---|---|---|---|---|
+| 10 000 | Cải tiến 1 | 0 trên 300 khoảng ngày | 583 | 751 |
+| 100 000 | Cải tiến 1 | 0 trên 300 khoảng ngày | 524 | 696 |
+| 1 000 000 | Cải tiến 1 | 0 trên 300 khoảng ngày | 580 | 1 038 |
+| 1 000 000 | Gộp hai cải tiến | 0 trên 300 khoảng ngày | 575 | 880 |
+
+- Truy vấn mới giữ dưới 1,1 ms ở mọi mức dữ liệu, còn truy vấn cũ tăng gần tuyến tính lên 375 ms. Ở mức 1 triệu booking truy vấn mới chỉ đọc 259 block bộ đệm.
+- Ở mức 1 triệu booking, bản cũ chỉ phục vụ 4 lượt tìm mỗi giây và có lượt tìm thất bại, bản mới phục vụ khoảng 2 000 lượt mỗi giây và không lỗi.
+- Sau khi chỉnh Outbox, bảng đọc chỉ chậm hơn dữ liệu gốc khoảng 0,6 giây ở trung vị, không còn sự kiện tồn đọng. Trước khi sửa con số này là khoảng 40 giây với gần một nửa sự kiện chưa xử lý.
+- Ở bản chỉ có cải tiến 1, đặt phòng ở mức 1 triệu booking vẫn mất khoảng 760 ms ở p95 vì kiểm tra trùng chạy ngay trong request. Ở bản gộp, việc kiểm tra này chuyển sang hàng đợi nên API đặt phòng chỉ còn 96 ms ở p95.
 
 #### Cải tiến 1 trên CPU Kaggle
 
@@ -266,23 +288,27 @@ Kịch bản gồm 50 người dùng ảo tìm kiếm liên tục với khoảng
 
 #### Cải tiến 2
 
-Kịch bản gửi cùng lúc 200 yêu cầu đặt phòng vào 5 căn hộ. Mỗi căn hộ có 20 khoảng ngày không giao nhau, mỗi khoảng có 2 yêu cầu giống hệt nhau. Kết quả đúng là 100 đơn được nhận, 100 đơn bị từ chối và không có đơn đặt trùng.
+Kịch bản thứ nhất gửi cùng lúc 200 yêu cầu vào 5 căn hộ, mỗi căn hộ có 20 khoảng ngày không giao nhau, mỗi khoảng có 2 yêu cầu giống hệt nhau. Kịch bản thứ hai gửi cùng lúc 400 yêu cầu vào 50 căn hộ, mỗi căn hộ 4 khoảng ngày. Kết quả đúng là mỗi khoảng ngày có đúng một đơn được nhận và không có đơn đặt trùng.
 
-| Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | API p50 ms | API p95 ms | Đến kết quả cuối p95 ms |
-|---|---|---|---|---|---|---|
-| Trước | 8 trên 100 | 92 | 0 | 776,8 | 878,9 | Bằng thời gian API |
-| Sau | 100 trên 100 | 0 | 0 | 750,6 | 815,1 | 1 648 |
+| Kịch bản | Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | API p50 ms | API p95 ms | Đến kết quả cuối p95 ms |
+|---|---|---|---|---|---|---|---|
+| 5 căn hộ | Trước | 11 trên 100 | 89 | 0 | 585,4 | 674,0 | Bằng thời gian API |
+| 5 căn hộ | Cải tiến 2 | 100 trên 100 | 0 | 0 | 586,0 | 625,1 | 1 188 |
+| 5 căn hộ | Gộp hai cải tiến | 100 trên 100 | 0 | 0 | 490,8 | 542,6 | 1 329 |
+| 50 căn hộ | Trước | 58 trên 200 | 142 | 0 | 1 346,3 | 1 509,8 | Bằng thời gian API |
+| 50 căn hộ | Cải tiến 2 | 200 trên 200 | 0 | 0 | 824,1 | 908,8 | 2 486 |
+| 50 căn hộ | Gộp hai cải tiến | 200 trên 200 | 0 | 0 | 1 006,7 | 1 074,9 | 1 920 |
 
-- Bản cũ chỉ nhận được 5 đến 17 khoảng ngày trong mỗi lần đo, dù không có xung đột thật. Bản mới nhận đủ 100 trên 100 ở cả 3 lần đo.
-- Cả hai phiên bản đều không có cặp đơn đặt trùng, nên tính đúng của dữ liệu được giữ.
-- Độ trễ API trong đợt dồn tải gần như không đổi, vì 200 yêu cầu đến cùng lúc vẫn phải tranh CPU và kết nối CSDL. Ở bản mới, thời gian từ lúc gửi đến lúc có kết quả cuối có p95 khoảng 1,6 giây, do job quét hàng đợi mỗi giây.
+- Bản cũ chỉ nhận được 5 đến 18 trên 100 khoảng ngày ở kịch bản 5 căn hộ, và 51 đến 62 trên 200 ở kịch bản 50 căn hộ, dù không có xung đột thật. Bản mới nhận đủ ở mọi lần đo.
+- Không phiên bản nào có cặp đơn đặt trùng, nên tính đúng của dữ liệu được giữ.
+- Ở kịch bản 50 căn hộ, API của bản mới nhanh hơn khoảng 40 phần trăm ở p95 vì request chỉ ghi đơn và hàng đợi rồi trả về, không còn kiểm tra trùng và tranh dòng căn hộ.
+- Thời gian từ lúc gửi đến lúc có kết quả cuối có p95 khoảng 1,2 đến 2,5 giây, do job quét mỗi giây và mỗi lượt xử lý tối đa 20 căn hộ.
 - Gửi lại cùng `Idempotency-Key` ở bản mới trả về đúng mã đơn cũ. Bản cũ không hỗ trợ, nên lần gửi thứ hai bị báo trùng lịch.
-- Trong đợt dồn tải, bản cũ dùng hết 100 kết nối mặc định của PostgreSQL.
 
 #### Điều kiện và giới hạn của phép đo
 
 - Tầng CSDL của cải tiến 1 được đo trên CPU Kaggle. Độ trễ API, số lượt tìm mỗi giây và toàn bộ cải tiến 2 cần API, Keycloak và Redis chạy cùng lúc, trong khi notebook Kaggle không có Docker, nên các phần này đo trên máy cá nhân cố định.
-- Nhánh cải tiến 1 không biên dịch được do lỗi định dạng IDE0037. Khi đo, việc kiểm tra định dạng lúc build được tắt cho cả ba phiên bản, không ảnh hưởng hành vi chạy.
-- Nhánh cải tiến 1 chưa có migration, nên bảng đọc và khóa chính `apartment_id`, `date` được tạo bằng script đo.
+- Mọi phiên bản được build nguyên trạng từ nhánh, bật kiểm tra định dạng như cấu hình gốc.
+- Dữ liệu lịch sử được chèn thẳng vào CSDL nên bảng đọc được điền bằng script đo, giống bước điền dữ liệu trong migration.
 - Mức ghi log được hạ xuống Warning cho mọi phiên bản để việc ghi log không làm nhiễu số liệu.
-- Giới hạn kết nối PostgreSQL được nâng lên 300 cho phần đo cải tiến 2.
+- Giới hạn kết nối PostgreSQL được nâng lên 300 cho mọi phiên bản.

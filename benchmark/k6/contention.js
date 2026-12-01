@@ -1,8 +1,8 @@
 import { Counter, Trend } from 'k6/metrics';
 import { apartmentIds, day, login, reserve } from './common.js';
 
-const APTS = 5;
-const SLOTS = 20;
+const APTS = Number(__ENV.APTS || 5);
+const SLOTS = Number(__ENV.SLOTS || 20);
 const DUP = 2;
 const RUN = Number(__ENV.RUN || 1);
 

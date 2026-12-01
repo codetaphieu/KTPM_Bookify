@@ -6,28 +6,47 @@ Các số là trung vị của 3 lần đo. Mỗi lần đo tìm kiếm chạy 4
 
 | Số booking | Phiên bản | SQL tìm kiếm ms | Tìm kiếm p50 ms | p95 ms | p99 ms | Lượt tìm mỗi giây | Đặt phòng p95 ms | Lỗi |
 |---|---|---|---|---|---|---|---|---|
-| 10 000 | Trước | 3.16 | 94.2 | 189.2 | 205.6 | 553 | 196.4 | 0 |
-| 10 000 | Sau | 0.65 | 9.7 | 54.9 | 61.5 | 2 975 | 107.2 | 0 |
-| 100 000 | Trước | 31.26 | 717.1 | 1 793.5 | 2 499.5 | 60 | 331.7 | 0 |
-| 100 000 | Sau | 0.69 | 9.5 | 59.6 | 66.1 | 2 763 | 117.5 | 0 |
-| 1 000 000 | Trước | 382.49 | 9 673.8 | 28 004.9 | 30 070.0 | 4 | 868.9 | 13 |
-| 1 000 000 | Sau | 0.69 | 11.9 | 69.8 | 81.8 | 2 002 | 765.1 | 3 |
+| 10 000 | Trước | 3.25 | 92.5 | 185.2 | 201.7 | 587 | 203.1 | 0 |
+| 10 000 | Cải tiến 1 | 0.52 | 8.2 | 54.9 | 60.7 | 3 407 | 79.2 | 0 |
+| 10 000 | Gộp hai cải tiến | 0.54 | 8.1 | 54.9 | 60.3 | 3 408 | 83.3 | 0 |
+| 100 000 | Trước | 31.08 | 702.5 | 1 694.9 | 2 210.1 | 62 | 310.7 | 0 |
+| 100 000 | Cải tiến 1 | 0.68 | 8.8 | 58.9 | 64.5 | 3 010 | 103.3 | 0 |
+| 100 000 | Gộp hai cải tiến | 0.77 | 8.9 | 58.7 | 64.7 | 2 976 | 88.2 | 0 |
+| 1 000 000 | Trước | 374.93 | 9 013.0 | 26 712.7 | 28 114.7 | 4 | 777.7 | 6 |
+| 1 000 000 | Cải tiến 1 | 0.76 | 12.5 | 72.3 | 86.9 | 1 912 | 757.5 | 2 |
+| 1 000 000 | Gộp hai cải tiến | 1.08 | 10.7 | 69.1 | 79.2 | 2 187 | 95.8 | 0 |
 
-| Số booking | Khoảng ngày cho kết quả khác bản cũ | Sự kiện đặt phòng | Chưa xử lý khi kết thúc | Độ trễ Outbox p50 ms | p95 ms |
-|---|---|---|---|---|---|
-| 10 000 | 0 trên 300 | 301 | 153 | 41536 | 74141 |
-| 100 000 | 0 trên 300 | 302 | 148 | 40505 | 74981 |
-| 1 000 000 | 0 trên 300 | 300 | 143 | 40216 | 73844 |
+| Số booking | Phiên bản | Khoảng ngày cho kết quả khác bản cũ | Sự kiện đặt phòng | Chưa xử lý khi kết thúc | Độ trễ Outbox p50 ms | p95 ms |
+|---|---|---|---|---|---|---|
+| 10 000 | Cải tiến 1 | 0 trên 300 | 302 | 0 | 583 | 751 |
+| 10 000 | Gộp hai cải tiến | 0 trên 300 | 302 | 2 | 1001 | 1078 |
+| 100 000 | Cải tiến 1 | 0 trên 300 | 303 | 0 | 524 | 696 |
+| 100 000 | Gộp hai cải tiến | 0 trên 300 | 303 | 0 | 993 | 1067 |
+| 1 000 000 | Cải tiến 1 | 0 trên 300 | 300 | 0 | 580 | 1038 |
+| 1 000 000 | Gộp hai cải tiến | 0 trên 300 | 303 | 2 | 575 | 880 |
 
-## Cải tiến 2: Hàng đợi theo căn hộ
+## Cải tiến 2: Hàng đợi theo căn hộ, 5 căn hộ
 
 Mỗi lần đo gửi đồng thời 200 yêu cầu vào 5 căn hộ, mỗi căn hộ có 20 khoảng ngày không giao nhau và mỗi khoảng có 2 yêu cầu trùng nhau.
 
 | Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | Bị từ chối | Lỗi khác | API p50 ms | API p95 ms | Đến kết quả p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| Trước | 8 trên 100 | 92 | 0 | 192 | 0 | 776.8 | 878.9 | bằng API |
-| Sau | 100 trên 100 | 0 | 0 | 100 | 0 | 750.6 | 815.1 | 1 648 |
+| Trước | 11 trên 100 | 89 | 0 | 189 | 0 | 585.4 | 674.0 | bằng API |
+| Cải tiến 2 | 100 trên 100 | 0 | 0 | 100 | 0 | 586.0 | 625.1 | 1 188 |
+| Gộp hai cải tiến | 100 trên 100 | 0 | 0 | 100 | 0 | 490.8 | 542.6 | 1 329 |
 
-Gửi trùng với cùng Idempotency-Key, trước cải tiến: Lần 1: HTTP 201, mã đơn 1218c06b-1338-4b28-98fe-a511f545ca1c Lần 2: HTTP 400, mã đơn undefined Kết luận: không trả về cùng một đơn
+## Cải tiến 2: Hàng đợi theo căn hộ, 50 căn hộ
 
-Gửi trùng với cùng Idempotency-Key, sau cải tiến: Lần 1: HTTP 202, mã đơn 1f82c802-3a06-4144-8dec-dc0a75202a2c Lần 2: HTTP 202, mã đơn 1f82c802-3a06-4144-8dec-dc0a75202a2c Kết luận: cùng một đơn
+Mỗi lần đo gửi đồng thời 400 yêu cầu vào 50 căn hộ, mỗi căn hộ có 4 khoảng ngày và mỗi khoảng có 2 yêu cầu trùng nhau.
+
+| Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | Bị từ chối | Lỗi khác | API p50 ms | API p95 ms | Đến kết quả p95 ms |
+|---|---|---|---|---|---|---|---|---|
+| Trước | 58 trên 200 | 142 | 0 | 342 | 0 | 1 346.3 | 1 509.8 | bằng API |
+| Cải tiến 2 | 200 trên 200 | 0 | 0 | 200 | 0 | 824.1 | 908.8 | 2 486 |
+| Gộp hai cải tiến | 200 trên 200 | 0 | 0 | 200 | 0 | 1 006.7 | 1 074.9 | 1 920 |
+
+Gửi trùng với cùng Idempotency-Key, trước: Lần 1: HTTP 201, mã đơn feffc83f-9d6c-409a-979a-642aa7ddfebf Lần 2: HTTP 400, mã đơn undefined Kết luận: không trả về cùng một đơn
+
+Gửi trùng với cùng Idempotency-Key, cải tiến 2: Lần 1: HTTP 202, mã đơn ad2b7029-0f60-467e-9d3d-06dcd4b51908 Lần 2: HTTP 202, mã đơn ad2b7029-0f60-467e-9d3d-06dcd4b51908 Kết luận: cùng một đơn
+
+Gửi trùng với cùng Idempotency-Key, gộp hai cải tiến: Lần 1: HTTP 202, mã đơn cb89ee04-4b6a-4b7a-9c6c-4abde24e4619 Lần 2: HTTP 202, mã đơn cb89ee04-4b6a-4b7a-9c6c-4abde24e4619 Kết luận: cùng một đơn

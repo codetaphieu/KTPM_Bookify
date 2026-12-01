@@ -1,17 +1,17 @@
                                                                    QUERY PLAN                                                                   
 ------------------------------------------------------------------------------------------------------------------------------------------------
- Nested Loop Anti Join  (cost=0.29..138.02 rows=1 width=16) (actual time=0.240..3.098 rows=6 loops=1)
-   Buffers: shared hit=5608
-   ->  Seq Scan on apartments a  (cost=0.00..4.00 rows=100 width=16) (actual time=0.004..0.017 rows=100 loops=1)
+ Nested Loop Anti Join  (cost=0.29..136.53 rows=1 width=16) (actual time=0.221..3.087 rows=4 loops=1)
+   Buffers: shared hit=5509
+   ->  Seq Scan on apartments a  (cost=0.00..4.00 rows=100 width=16) (actual time=0.006..0.021 rows=100 loops=1)
          Buffers: shared hit=3
    ->  Index Scan using ix_bookings_apartment_id on bookings b  (cost=0.29..11.55 rows=21 width=16) (actual time=0.030..0.030 rows=1 loops=100)
          Index Cond: (apartment_id = a.id)
          Filter: ((duration_start <= '2000-12-23'::date) AND (duration_end >= '2000-12-16'::date) AND (status = ANY ('{1,2,5}'::integer[])))
-         Rows Removed by Filter: 53
-         Buffers: shared hit=5605
+         Rows Removed by Filter: 52
+         Buffers: shared hit=5506
  Planning:
    Buffers: shared hit=301
- Planning Time: 1.023 ms
- Execution Time: 3.157 ms
+ Planning Time: 1.665 ms
+ Execution Time: 3.245 ms
 (13 rows)
 

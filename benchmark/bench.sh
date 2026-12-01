@@ -17,12 +17,17 @@ step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
 ref_of() {
   case "$1" in
-    main) echo main ;;
-    c1) echo origin/feature/optimize-apartment-search ;;
-    c2) echo origin/feature/booking-queue-per-apartment ;;
+    main) echo origin/main ;;
+    c1) echo origin/fix/cai-tien-1-read-model ;;
+    c2) echo origin/fix/cai-tien-2-booking-queue ;;
+    gop) echo origin/feature/gop-cai-tien ;;
     *) echo "Phiên bản không hợp lệ: $1" >&2; exit 1 ;;
   esac
 }
+
+has_read_model() { [ "$1" = c1 ] || [ "$1" = gop ]; }
+
+has_queue() { [ "$1" = c2 ] || [ "$1" = gop ]; }
 
 day() { python3 -c "import datetime,sys;print(datetime.date(2000,1,1)+datetime.timedelta(days=int(sys.argv[1])))" "$1"; }
 
@@ -39,19 +44,19 @@ k6_run() {
 prepare() {
   step "Lấy code mới nhất của các nhánh"
   git -C "$REPO" fetch origin
+  git -C "$REPO" worktree prune
   mkdir -p "$BENCH_WORK"
 
-  for v in main c1 c2; do
+  for v in main c1 c2 gop; do
     local wt="$BENCH_WORK/wt-$v" ref
     ref="$(ref_of "$v")"
     step "Chuẩn bị worktree $v từ $ref"
     if [ -d "$wt" ]; then
-      git -C "$wt" checkout -q --detach "$ref"
+      git -C "$wt" checkout -q -f --detach "$ref"
     else
       git -C "$REPO" worktree add --detach "$wt" "$ref"
     fi
     grep -qx '.containers' "$wt/.dockerignore" || printf '\n.containers\n' >> "$wt/.dockerignore"
-    sed -i '' 's#<EnforceCodeStyleInBuild>true#<EnforceCodeStyleInBuild>false#' "$wt/Directory.Build.props"
 
     step "Build image bookify-bench:$v"
     docker build -q -t "bookify-bench:$v" -f "$wt/src/Bookify.Api/Dockerfile" "$wt"
@@ -116,8 +121,8 @@ bench_c1() {
 
   step "Sinh $n booking lịch sử"
   psql_db -v n="$n" < "$BENCH_DIR/sql/gen_bookings.sql"
-  if [ "$v" = c1 ]; then
-    step "Tạo bảng đọc, chỉ mục và điền ngày bận từ bookings"
+  if has_read_model "$v"; then
+    step "Điền bảng đọc từ các booking vừa sinh"
     psql_db < "$BENCH_DIR/sql/read_model.sql"
   fi
   psql_db -c 'ANALYZE'
@@ -126,12 +131,12 @@ bench_c1() {
   s="$(day $(( maxdays / 2 )))"; e="$(day $(( maxdays / 2 + 7 )))"
   step "EXPLAIN ANALYZE truy vấn tìm kiếm, khoảng $s đến $e"
   for q in old new; do
-    [ "$q" = new ] && [ "$v" != c1 ] && continue
+    if [ "$q" = new ] && ! has_read_model "$v"; then continue; fi
     for _ in 1 2 3; do psql_db -v s="$s" -v e="$e" < "$BENCH_DIR/sql/explain_$q.sql" > "$RESULTS/$tag-explain-$q.txt"; done
     printf '%s: ' "$q"; grep -E 'Execution Time' "$RESULTS/$tag-explain-$q.txt"
   done
 
-  if [ "$v" = c1 ]; then
+  if has_read_model "$v"; then
     step "So kết quả truy vấn cũ và mới trên 300 khoảng ngày"
     psql_db -v maxdays="$maxdays" < "$BENCH_DIR/sql/equivalence.sql" | tee "$RESULTS/$tag-equivalence.txt"
   fi
@@ -149,18 +154,20 @@ bench_c1() {
 }
 
 bench_c2() {
-  local v="$1"
+  local v="$1" apts="${2:-5}" slots="${3:-20}"
+  local prefix="c2-$v"
+  [ "$apts" = 5 ] || prefix="c2-$v-a$apts"
   reset_db
   start_api "$v"
 
   for r in $(seq 1 "$RUNS"); do
-    local tag="c2-$v-run$r" base=$(( 146100 + r * 1000 ))
+    local tag="$prefix-run$r" base=$(( 146100 + r * 1000 ))
     local lo hi
     lo="$(day "$base")"; hi="$(day $(( base + 999 )))"
     step "Đặt phòng đồng thời $tag"
-    k6_run -e RUN="$r" "$K6_IMAGE" run --summary-export "/results/$tag.json" /scripts/contention.js
+    k6_run -e RUN="$r" -e APTS="$apts" -e SLOTS="$slots" "$K6_IMAGE" run --summary-export "/results/$tag.json" /scripts/contention.js
 
-    if [ "$v" = c2 ]; then
+    if has_queue "$v"; then
       step "Chờ hàng đợi xử lý hết"
       for _ in $(seq 1 120); do
         [ "$(psql_db -Atc 'select count(*) from bookings where status = 0')" = 0 ] && break
@@ -170,11 +177,12 @@ bench_c2() {
 
     step "Kiểm tra kết quả trong CSDL"
     {
-      psql_db -v lo="$lo" -v hi="$hi" -v slots=100 < "$BENCH_DIR/sql/c2_check.sql"
-      if [ "$v" = c2 ]; then psql_db -v lo="$lo" -v hi="$hi" < "$BENCH_DIR/sql/c2_queue_time.sql"; fi
+      psql_db -v lo="$lo" -v hi="$hi" -v slots=$(( apts * slots )) < "$BENCH_DIR/sql/c2_check.sql"
+      if has_queue "$v"; then psql_db -v lo="$lo" -v hi="$hi" < "$BENCH_DIR/sql/c2_queue_time.sql"; fi
     } | tee "$RESULTS/$tag-check.txt"
   done
 
+  [ "$apts" = 5 ] || return 0
   step "Gửi trùng một yêu cầu với cùng Idempotency-Key"
   k6_run "$K6_IMAGE" run --quiet /scripts/idempotency.js 2>&1 | grep -E 'Lần|Kết luận' | tee "$RESULTS/c2-$v-idempotency.txt"
 }
@@ -191,5 +199,5 @@ case "$cmd" in
   c1) bench_c1 "$@" ;;
   c2) bench_c2 "$@" ;;
   down) down ;;
-  *) echo "Dùng: bench.sh prepare | infra | c1 <main|c1> <số booking> | c2 <main|c2> | down" ;;
+  *) echo "Dùng: bench.sh prepare | infra | c1 <main|c1|gop> <số booking> | c2 <main|c2|gop> [số căn hộ] [số khoảng mỗi căn] | down" ;;
 esac

@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 
 
+C1_VERSIONS = [("main", "Trước"), ("c1", "Cải tiến 1"), ("gop", "Gộp hai cải tiến")]
+C2_VERSIONS = [("main", "Trước"), ("c2", "Cải tiến 2"), ("gop", "Gộp hai cải tiến")]
+
+
 def metrics(path):
     return json.load(open(path))["metrics"]
 
@@ -50,49 +54,63 @@ def c1_section():
     out.append("|---|---|---|---|---|---|---|---|---|")
     extra = []
     for n in ["10000", "100000", "1000000"]:
-        for v, name in [("main", "Trước"), ("c1", "Sau")]:
+        for v, name in C1_VERSIONS:
             runs = sorted(glob.glob(os.path.join(RES, f"c1-{v}-{n}-run*.json")))
             if not runs:
                 continue
             ms = [metrics(p) for p in runs]
             s = lambda k, stat: med([m.get(k, {}).get(stat) for m in ms])
-            sql = exec_ms(os.path.join(RES, f"c1-{v}-{n}-explain-{'new' if v == 'c1' else 'old'}.txt"))
+            sql = exec_ms(os.path.join(RES, f"c1-{v}-{n}-explain-{'old' if v == 'main' else 'new'}.txt"))
             errors = sum(m.get("search_fail", {}).get("count", 0) + m.get("booking_fail", {}).get("count", 0) for m in ms)
             out.append(f"| {int(n):,} | {name} | {fmt(sql, 2)} | {fmt(s('search_ms', 'med'))} | {fmt(s('search_ms', 'p(95)'))} | "
                        f"{fmt(s('search_ms', 'p(99)'))} | {fmt(s('search_ok', 'rate'), 0)} | {fmt(s('booking_ms', 'p(95)'))} | {errors} |".replace(",", " "))
-            if v == "c1":
-                eq = os.path.join(RES, f"c1-c1-{n}-equivalence.txt")
-                ob = os.path.join(RES, f"c1-c1-{n}-outbox.txt")
+            if v != "main":
+                eq = os.path.join(RES, f"c1-{v}-{n}-equivalence.txt")
+                ob = os.path.join(RES, f"c1-{v}-{n}-outbox.txt")
                 e = psql_tables(eq) if os.path.exists(eq) else {}
                 o = psql_tables(ob) if os.path.exists(ob) else {}
-                extra.append(f"| {int(n):,} | {e.get('so_khoang_ket_qua_khac', '?')} trên {e.get('so_khoang_ngay', '?')} | "
+                extra.append(f"| {int(n):,} | {name} | {e.get('so_khoang_ket_qua_khac', '?')} trên {e.get('so_khoang_ngay', '?')} | "
                              f"{o.get('so_su_kien_dat_phong', '?')} | {o.get('chua_xu_ly', '?')} | {o.get('p50_ms', '?')} | {o.get('p95_ms', '?')} |".replace(",", " "))
-    out += ["", "| Số booking | Khoảng ngày cho kết quả khác bản cũ | Sự kiện đặt phòng | Chưa xử lý khi kết thúc | Độ trễ Outbox p50 ms | p95 ms |",
-            "|---|---|---|---|---|---|"] + extra
+    out += ["", "| Số booking | Phiên bản | Khoảng ngày cho kết quả khác bản cũ | Sự kiện đặt phòng | Chưa xử lý khi kết thúc | Độ trễ Outbox p50 ms | p95 ms |",
+            "|---|---|---|---|---|---|---|"] + extra
     return out
 
 
-def c2_section():
-    out = ["", "## Cải tiến 2: Hàng đợi theo căn hộ", "",
-           "Mỗi lần đo gửi đồng thời 200 yêu cầu vào 5 căn hộ, mỗi căn hộ có 20 khoảng ngày không giao nhau và mỗi khoảng có 2 yêu cầu trùng nhau.", "",
+def c2_table(prefix_of, title):
+    out = ["", title, "",
            "| Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | Bị từ chối | Lỗi khác | API p50 ms | API p95 ms | Đến kết quả p95 ms |",
            "|---|---|---|---|---|---|---|---|---|"]
-    for v, name in [("main", "Trước"), ("c2", "Sau")]:
-        runs = sorted(glob.glob(os.path.join(RES, f"c2-{v}-run*.json")))
+    found = False
+    for v, name in C2_VERSIONS:
+        runs = sorted(glob.glob(os.path.join(RES, f"{prefix_of(v)}-run*.json")))
         if not runs:
             continue
+        found = True
         ms = [metrics(p) for p in runs]
         checks = [psql_tables(p.replace(".json", "-check.txt")) for p in runs]
         num = lambda rows, k: med([float(r[k]) for r in rows if r.get(k) not in (None, "")])
         cnt = lambda k: med([m.get(k, {}).get("count", 0) for m in ms])
-        out.append(f"| {name} | {fmt(num(checks, 'don_duoc_nhan'), 0)} trên 100 | {fmt(num(checks, 'khoang_ngay_khong_ai_dat_duoc'), 0)} | "
-                   f"{fmt(num(checks, 'cap_don_dat_trung'), 0)} | {fmt(cnt('rejected_overlap') if v == 'main' else num(checks, 'don_bi_tu_choi'), 0)} | {fmt(cnt('other_errors'), 0)} | "
+        total = checks[0].get("don_trong_csdl")
+        slots = med([float(r["don_duoc_nhan"]) + float(r["khoang_ngay_khong_ai_dat_duoc"]) for r in checks])
+        queued = v != "main"
+        out.append(f"| {name} | {fmt(num(checks, 'don_duoc_nhan'), 0)} trên {fmt(slots, 0)} | {fmt(num(checks, 'khoang_ngay_khong_ai_dat_duoc'), 0)} | "
+                   f"{fmt(num(checks, 'cap_don_dat_trung'), 0)} | {fmt(num(checks, 'don_bi_tu_choi') if queued else cnt('rejected_overlap'), 0)} | {fmt(cnt('other_errors'), 0)} | "
                    f"{fmt(med([m['reserve_ms']['med'] for m in ms]))} | {fmt(med([m['reserve_ms']['p(95)'] for m in ms]))} | "
-                   f"{fmt(num(checks, 'p95_den_ket_qua_ms'), 0) if v == 'c2' else 'bằng API'} |")
-    for v, name in [("main", "Trước"), ("c2", "Sau")]:
+                   f"{fmt(num(checks, 'p95_den_ket_qua_ms'), 0) if queued else 'bằng API'} |")
+    return out if found else []
+
+
+def c2_section():
+    out = c2_table(lambda v: f"c2-{v}", "## Cải tiến 2: Hàng đợi theo căn hộ, 5 căn hộ")
+    out[3:3] = ["Mỗi lần đo gửi đồng thời 200 yêu cầu vào 5 căn hộ, mỗi căn hộ có 20 khoảng ngày không giao nhau và mỗi khoảng có 2 yêu cầu trùng nhau.", ""]
+    wide = c2_table(lambda v: f"c2-{v}-a50", "## Cải tiến 2: Hàng đợi theo căn hộ, 50 căn hộ")
+    if wide:
+        wide[3:3] = ["Mỗi lần đo gửi đồng thời 400 yêu cầu vào 50 căn hộ, mỗi căn hộ có 4 khoảng ngày và mỗi khoảng có 2 yêu cầu trùng nhau.", ""]
+    out += wide
+    for v, name in C2_VERSIONS:
         p = os.path.join(RES, f"c2-{v}-idempotency.txt")
         if os.path.exists(p):
-            out.append(f"\nGửi trùng với cùng Idempotency-Key, {name.lower()} cải tiến: " + " ".join(re.findall(r'msg="([^"]*)"', open(p).read())))
+            out.append(f"\nGửi trùng với cùng Idempotency-Key, {name.lower()}: " + " ".join(re.findall(r'msg="([^"]*)"', open(p).read())))
     return out
 
 

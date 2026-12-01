@@ -1,0 +1,3 @@
+time="2026-12-01T19:36:43Z" level=info msg="Lần 1: HTTP 202, mã đơn cb89ee04-4b6a-4b7a-9c6c-4abde24e4619" source=console
+time="2026-12-01T19:36:43Z" level=info msg="Lần 2: HTTP 202, mã đơn cb89ee04-4b6a-4b7a-9c6c-4abde24e4619" source=console
+time="2026-12-01T19:36:43Z" level=info msg="Kết luận: cùng một đơn" source=console
