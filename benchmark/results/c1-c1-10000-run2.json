@@ -1,0 +1,244 @@
+{
+    "metrics": {
+        "iteration_duration": {
+            "med": 10.2588375,
+            "p(90)": 50.2874081,
+            "p(95)": 55.71596315,
+            "p(99)": 69.40802329000005,
+            "max": 310.032849,
+            "avg": 17.743046460540903
+        },
+        "iterations": {
+            "count": 127018,
+            "rate": 2803.8325820447762
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 127022,
+            "value": 0
+        },
+        "http_reqs": {
+            "count": 127022,
+            "rate": 2803.9208792178397
+        },
+        "data_sent": {
+            "count": 16784528,
+            "rate": 370506.5934012726
+        },
+        "vus": {
+            "value": 50,
+            "min": 50,
+            "max": 51
+        },
+        "data_received": {
+            "rate": 10934302.677205611,
+            "count": 495341008
+        },
+        "search_ok": {
+            "count": 126927,
+            "rate": 2801.823821357582
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "http_req_blocked": {
+            "avg": 0.011111750799074435,
+            "med": 0.004757,
+            "p(90)": 0.006678,
+            "p(95)": 0.007829,
+            "p(99)": 0.04476303999999951,
+            "max": 53.070603
+        },
+        "booking_ms": {
+            "p(95)": 133.4784715,
+            "p(99)": 179.48159449999943,
+            "max": 267.731171,
+            "avg": 66.60296134065935,
+            "med": 58.613806,
+            "p(90)": 80.010122
+        },
+        "http_req_duration": {
+            "avg": 17.461026975366217,
+            "med": 10.044204,
+            "p(90)": 50.022329500000005,
+            "p(95)": 55.4281826,
+            "p(99)": 68.77623164999999,
+            "max": 309.641129
+        },
+        "http_req_receiving": {
+            "avg": 0.14144733548518937,
+            "med": 0.051959,
+            "p(90)": 0.13622780000000018,
+            "p(95)": 0.26867689999999955,
+            "p(99)": 1.62164817999999,
+            "max": 86.058015
+        },
+        "http_req_waiting": {
+            "max": 309.568174,
+            "avg": 17.28746798279051,
+            "med": 9.912821000000001,
+            "p(90)": 49.8742566,
+            "p(95)": 55.2525627,
+            "p(99)": 68.29645588999999
+        },
+        "booking_ok": {
+            "rate": 2.008760687194529,
+            "count": 91
+        },
+        "http_req_connecting": {
+            "p(99)": 0,
+            "max": 29.119169,
+            "avg": 0.0006546712852891625,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "search_ms": {
+            "avg": 17.424323299431688,
+            "med": 10.039918,
+            "p(90)": 49.9772966,
+            "p(95)": 55.381096,
+            "p(99)": 68.52416954000002,
+            "max": 309.641129
+        },
+        "vus_max": {
+            "value": 60,
+            "min": 60,
+            "max": 60
+        },
+        "http_req_sending": {
+            "p(90)": 0.01894590000000001,
+            "p(95)": 0.027881799999999988,
+            "p(99)": 0.23708200999999987,
+            "max": 72.047521,
+            "avg": 0.0321116570908973,
+            "med": 0.013613
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(90)": 50.022329500000005,
+            "p(95)": 55.4281826,
+            "p(99)": 68.77623164999999,
+            "max": 309.641129,
+            "avg": 17.461026975366217,
+            "med": 10.044204
+        }
+    },
+    "setup_data": {
+        "apartments": [
+            "027e71b6-778f-4cac-a3ee-d336a52052f0",
+            "0493501f-cffb-429d-9b9c-85c09d6e5254",
+            "04995efb-af2c-48e8-a808-1d06a58b69c5",
+            "09188ccd-a4ed-495e-bb2f-f968789e839f",
+            "0cb7843d-bb93-459f-9f51-e252ec3730b6",
+            "0ec0d3e9-fe64-44a7-b275-bde70952f7c1",
+            "135e4a8a-07ad-4fde-b52e-a83cccc30d5a",
+            "1529d06a-1305-46fa-a5f9-7750673b1c7b",
+            "175f784e-8b02-44bd-91a4-8342e921f76d",
+            "1846e505-1c30-49d4-9d65-4e1a623c78fd",
+            "18a54b99-935f-4236-94c7-046df4d3257f",
+            "1ad3d2f4-fe41-41a8-8118-7d6ba7817f8d",
+            "1b879b79-ea1d-45e2-9a98-13c9422f5d77",
+            "215c883e-6f9e-4c0b-ba0f-f789454ee3ab",
+            "2811024b-b610-472c-9608-c054b2696b8f",
+            "318b6f35-d3bb-4b6d-9a3b-13fd649af4ce",
+            "32192a57-307b-4f4c-99b4-14a27094854e",
+            "35311e72-5e2d-4c3a-a298-1d7a784cf7a4",
+            "37b85262-07bd-4f4c-8556-10cac0cf0892",
+            "39dd3e87-b664-4559-8696-127d19ff3b4a",
+            "3a90db1e-be86-4b19-8df5-9f6376ed3d73",
+            "3a972a04-0c45-4941-bc61-dbdb13a86e2a",
+            "3bb0c659-fbfb-4642-a583-66ef28b96142",
+            "3ea8e348-3d64-483c-823a-cd3af468b4d3",
+            "3fdc4a34-4d4f-435f-ab9e-e840eee2897d",
+            "40dc5240-07e2-4445-ad33-ae55aee56cd3",
+            "471b0d77-ed17-47d3-b3fe-dbdf24be29ad",
+            "48efe50f-44aa-4b68-b478-4f80f4f71c7d",
+            "4bac81ef-e778-4ffd-99ad-8df1f9a40ad2",
+            "4c59b92d-289e-45b9-8e7c-3a2f14eccf27",
+            "4e71c024-1c1c-453d-b2b3-2798c6b6791b",
+            "510818b4-d6a9-415e-94a2-9f454aa2e567",
+            "545ee1cc-495c-421e-ac4f-a980876556fd",
+            "55d5f7ca-ba35-49f9-887c-af422bf4243b",
+            "573df5e2-acb2-45b6-8e12-3bc332912d4a",
+            "57793741-7a57-4435-8dab-7b8a64c9dc54",
+            "5deaa8aa-94b0-49bc-83b2-b9ba7170c269",
+            "5e0a6617-2a61-44d2-978d-663150da12e0",
+            "63b2e315-fcf0-462f-9589-e565306d9a74",
+            "63cdde9a-d8ce-4035-bf3b-faef805c7848",
+            "6762eabf-9edd-4fe8-bc3e-abad1b646dd0",
+            "68464d7b-f44b-4f8e-8474-9fd0bca1744a",
+            "6a616654-0630-4231-a636-39cd149131a6",
+            "6cca4ddb-bcf6-43af-a1ee-f9d3dcc8d7ec",
+            "6eb993c8-2970-4df0-9c75-f15dbc61da6e",
+            "77ad5309-8b96-40ce-ae0b-c249fd7b59bd",
+            "787f5af4-9183-4210-b294-51deca756621",
+            "7ac9eaff-a749-42e8-84d6-01ed7e37fc48",
+            "7dcdf1e1-3698-48f8-8b66-f0399e7bb514",
+            "7f606fc3-023b-4eda-ad31-a70ecc8b134c",
+            "8063fcbc-b343-426e-8830-7f79c4ead8a3",
+            "828dbcac-cfac-4e07-bbbd-ba3435e63364",
+            "82e6f253-308b-4204-b459-1a1dfbe4dadb",
+            "858e3cb4-3576-436d-8f93-c49d53881711",
+            "89079f0b-bfd0-407e-b9f4-c2d12341c765",
+            "899238a3-92a0-4a29-858e-654220e98b45",
+            "8cbb758f-0206-4f8a-945b-8021f2d24a38",
+            "8fcb7f31-ced9-4ab7-a9ff-905677ed0370",
+            "919f42eb-ab15-4732-a9bf-1661b0d60e72",
+            "951016e2-ae19-4757-955e-c4d3a0287785",
+            "95815514-fac9-410f-a897-bd2ebaf21d6b",
+            "96ccd05b-4c6b-40ff-a08e-965dfaecd873",
+            "98eec543-7020-4a9c-b971-1b9a54003350",
+            "997c3bf7-ceeb-4175-9479-928e031b8245",
+            "9ca0ca53-e807-4aa7-82b2-5535fab9e25d",
+            "9fd22186-20eb-43ce-8720-fee197543832",
+            "a0e3efae-dfcf-48db-9bfa-b7e11678ed0e",
+            "a465b898-3def-4900-96a8-9fa538987eda",
+            "a7921129-9c00-44d9-a59d-c6b21eb93eb5",
+            "a90ef619-f0b3-4fb6-9799-742502a1cf47",
+            "aad09886-39f1-43bb-a692-8b9bfddac2bb",
+            "aff3422b-43ca-4968-9bef-37de85863922",
+            "b1c0a13c-5e82-474e-b193-0f58f9aae093",
+            "b7fff64d-cce5-4b84-8da7-365ca1359803",
+            "bdc35908-4985-4125-b32e-b9778e3c156a",
+            "bec510a6-902f-425e-8589-e8e1d6bbbb82",
+            "bf00e16d-8121-4a6d-835a-c85cd23aafcf",
+            "bf02375e-61ec-46e7-8e9a-923cb32f97d0",
+            "c02b55ee-b459-4c74-84c8-130c6962766e",
+            "c14644ee-efe6-43b4-af20-5d1d5728fa2b",
+            "c1bdd95d-274e-4fb6-a7d3-ce8a7754e7de",
+            "c235a5dc-f370-4adf-9bce-ac75530cd764",
+            "c5ada9c4-70d6-4063-af2f-2818b0c1d89f",
+            "cbe2a91a-0839-4bbf-8e7b-d4c05f354049",
+            "ce81bebf-6aae-4ef8-becb-7631ef944d11",
+            "cf60cbdc-5c82-4917-a8ce-2cb40596cda9",
+            "d53eadfc-e283-4cb8-8383-be72a60faf56",
+            "d7d7cd81-258f-48ff-ad71-ca3bbaba47f7",
+            "deb69c58-181f-456a-ad7c-c7cafc80ecde",
+            "e5ba4766-f759-46f3-b794-8ed20beccc5b",
+            "e855e3fc-3505-445f-b82c-03fc98ddfbfb",
+            "ed02b73c-847f-44e7-ab0c-be12af2e7d69",
+            "f0fd995e-5f5b-4ba2-91be-6acb339301c6",
+            "f3a53987-8fd4-4741-82cb-77fc1bae8cd5",
+            "f43725f2-1bb0-453c-9ac4-ac914fa2717d",
+            "f5b9a461-de39-4555-b693-d5203f8799d3",
+            "f5e15e7d-e5ec-4e6e-b188-e7358766a522",
+            "f8797991-3024-4f98-897f-82a13ba959cb",
+            "fe1954b4-8301-4ae0-bcf3-7e3a63d13cec",
+            "fe5962ac-df7b-4149-a5f7-1e2802e5f3ed"
+        ],
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJ1a3RzcG5EYVRxVDhmWnNCTUpDRWc2SzdfeTREMlNWcy1KSVdlR3R6V2NFIn0.eyJleHAiOjE3OTQ0MDQxMzYsImlhdCI6MTc5NDQwMzgzNiwianRpIjoib25ydHJvOjMyZmQ2MGM2LWFmZDEtNzBkZi0xMDMyLWZjYWY0ZjdmZjM2NyIsImlzcyI6Imh0dHA6Ly9ib29raWZ5LWlkcDo4MDgwL3JlYWxtcy9ib29raWZ5IiwiYXVkIjoiYWNjb3VudCIsInN1YiI6ImI3ODc1NGNmLWU0MDMtNDgxNi1iOWRiLWY0N2E1MjNlYWRkMCIsInR5cCI6IkJlYXJlciIsImF6cCI6ImJvb2tpZnktYXV0aC1jbGllbnQiLCJzaWQiOiJiM0pMeFZ0cWVlanF6ZHJkR1BnZXVIRkQiLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJkZWZhdWx0LXJvbGVzLWJvb2tpZnkiXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6Im9wZW5pZCBlbWFpbCBwcm9maWxlIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJCZW5jaCBVc2VyIiwicHJlZmVycmVkX3VzZXJuYW1lIjoiYmVuY2gtMTc5NDQwMzgzNjM1MC03NzUyNDQ0OTJAYmVuY2gubG9jYWwiLCJnaXZlbl9uYW1lIjoiQmVuY2giLCJmYW1pbHlfbmFtZSI6IlVzZXIiLCJlbWFpbCI6ImJlbmNoLTE3OTQ0MDM4MzYzNTAtNzc1MjQ0NDkyQGJlbmNoLmxvY2FsIn0.CX43-F85hBoxrAPSEbNxcSnvj6KqdZdcPnf_zUNdkHiJ6uwbkzfJKDSdKQxlrUTzC-J0R8eZMDCzxGIi4OXB0TgKJNAtf4dAtF0j2ce_hrtDb2Lj-sb1KEiov-Hml0FYf7n2Uw0f9dkFH-kxVjRmgU22TptiDLUfGLLdnftC4sMLV5SiZmDxz2yEdX7LL09DZAncQnNDCaGuNAZosqRD-dPF-_TBT3YMXHlNAofwutL-gPJl2fgeiLkykCu_9k-SutJt46w4khwQ-C27bj5pekQeC4uSo_205EcJ1MpJ3DW7YS7O8JGzHlzP6egCJPUKECwiuZ5fvRLhjaXatOMQ4Q",
+        "userId": "f4c35ec1-b124-4428-9ccc-0b1f041d46eb"
+    },
+    "root_group": {
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {},
+        "name": "",
+        "path": ""
+    }
+}

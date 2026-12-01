@@ -226,13 +226,48 @@ flowchart TD
 - Job quét định kỳ nên mỗi đơn có thể chờ thêm đến khoảng một giây trước khi được xử lý.
 - Đặt phòng không còn hoàn tất ngay, client phải xử lý trạng thái chờ.
 
-### Phương pháp đánh giá
+### Kết quả đánh giá
 
-Mỗi cải tiến được đo trước và sau theo cùng tiêu chí, trên cùng một kịch bản và một cấu hình phần cứng cố định là CPU trên Kaggle. Dữ liệu seed hiện chỉ có 100 căn hộ và không có booking, nên cần sinh thêm booking lịch sử để tái hiện vấn đề.
+Môi trường đo là một máy MacBook Pro chip Intel Core i9-9880H, 32 GB RAM. Mọi phiên bản chạy trong Docker với cùng cấu hình: API có 4 CPU và 2 GB RAM, PostgreSQL 16 có 4 CPU và 2 GB RAM. Mỗi số liệu là trung vị của 3 lần đo. Script, cách chạy và số liệu gốc nằm trong thư mục `benchmark`.
 
-| Cải tiến | Kịch bản | Tiêu chí | Trước | Sau |
-|---|---|---|---|---|
-| 1 | Nhiều lượt tìm kiếm dồn dập trên dữ liệu booking lớn, có đặt phòng chạy đồng thời | Độ trễ tìm kiếm, độ trễ p99 của đặt phòng, số kết nối tới CSDL, độ trễ cập nhật bảng đọc | Chưa đo | Chưa đo |
-| 2 | Nhiều khách cùng đặt vài căn hộ nổi tiếng, cả ngày khác nhau lẫn ngày trùng nhau | Số lỗi oan phải bằng 0 với ngày khác nhau, số lần đặt đúng, số đơn đặt trùng phải bằng 0, p99 của API, thời gian từ lúc nhận đến lúc xử lý xong | Chưa đo | Chưa đo |
+#### Cải tiến 1
 
-Kịch bản đặt phòng cần token từ Keycloak vì `POST /api/v1/bookings` yêu cầu đăng nhập. Endpoint tìm kiếm hiện cho phép truy cập ẩn danh.
+Kịch bản gồm 50 người dùng ảo tìm kiếm liên tục với khoảng ngày ngẫu nhiên trong 45 giây, đồng thời có 2 lượt đặt phòng mỗi giây. Dữ liệu có 100 căn hộ và 3 mức booking lịch sử.
+
+| Số booking | Phiên bản | Thời gian SQL ms | Tìm kiếm p50 ms | Tìm kiếm p95 ms | Lượt tìm mỗi giây |
+|---|---|---|---|---|---|
+| 10 000 | Trước | 3,16 | 94,2 | 189,2 | 553 |
+| 10 000 | Sau | 0,65 | 9,7 | 54,9 | 2 975 |
+| 100 000 | Trước | 31,26 | 717,1 | 1 793,5 | 60 |
+| 100 000 | Sau | 0,69 | 9,5 | 59,6 | 2 763 |
+| 1 000 000 | Trước | 382,49 | 9 673,8 | 28 004,9 | 4 |
+| 1 000 000 | Sau | 0,69 | 11,9 | 69,8 | 2 002 |
+
+- Truy vấn mới giữ quanh 0,7 ms ở mọi mức dữ liệu, còn truy vấn cũ tăng gần tuyến tính từ 3 ms lên 382 ms. Ở mức 1 triệu booking, truy vấn cũ đọc khoảng 506 nghìn block bộ đệm, truy vấn mới chỉ đọc 402 block.
+- Ở mức 1 triệu booking, bản cũ chỉ phục vụ 4 lượt tìm mỗi giây và có 12 lượt tìm thất bại, còn bản mới phục vụ khoảng 2 000 lượt mỗi giây.
+- Kết quả tìm kiếm của bản mới giống hệt bản cũ trên 300 khoảng ngày thử ở cả ba mức dữ liệu.
+- Outbox chỉ xử lý khoảng 1 sự kiện mỗi giây, thấp hơn tốc độ đặt phòng trong kịch bản. Khi kết thúc đo còn khoảng 150 trên 300 sự kiện chưa xử lý, và bảng đọc chậm hơn dữ liệu gốc khoảng 40 giây ở trung vị, 74 giây ở p95. Cần tăng `BatchSize` hoặc rút ngắn chu kỳ Outbox.
+- Ở mức 1 triệu booking, đặt phòng mất khoảng 480 đến 560 ms ở trung vị trong cả hai phiên bản, so với khoảng 80 ms ở mức 10 nghìn. Phía ghi vẫn kiểm tra trùng trên bảng `bookings` chỉ có chỉ mục theo `apartment_id`, nên cải tiến 1 không tác động tới phần này.
+
+#### Cải tiến 2
+
+Kịch bản gửi cùng lúc 200 yêu cầu đặt phòng vào 5 căn hộ. Mỗi căn hộ có 20 khoảng ngày không giao nhau, mỗi khoảng có 2 yêu cầu giống hệt nhau. Kết quả đúng là 100 đơn được nhận, 100 đơn bị từ chối và không có đơn đặt trùng.
+
+| Phiên bản | Đơn được nhận | Khoảng ngày không ai đặt được | Cặp đơn đặt trùng | API p50 ms | API p95 ms | Đến kết quả cuối p95 ms |
+|---|---|---|---|---|---|---|
+| Trước | 8 trên 100 | 92 | 0 | 776,8 | 878,9 | Bằng thời gian API |
+| Sau | 100 trên 100 | 0 | 0 | 750,6 | 815,1 | 1 648 |
+
+- Bản cũ chỉ nhận được 5 đến 17 khoảng ngày trong mỗi lần đo, dù không có xung đột thật. Bản mới nhận đủ 100 trên 100 ở cả 3 lần đo.
+- Cả hai phiên bản đều không có cặp đơn đặt trùng, nên tính đúng của dữ liệu được giữ.
+- Độ trễ API trong đợt dồn tải gần như không đổi, vì 200 yêu cầu đến cùng lúc vẫn phải tranh CPU và kết nối CSDL. Ở bản mới, thời gian từ lúc gửi đến lúc có kết quả cuối có p95 khoảng 1,6 giây, do job quét hàng đợi mỗi giây.
+- Gửi lại cùng `Idempotency-Key` ở bản mới trả về đúng mã đơn cũ. Bản cũ không hỗ trợ, nên lần gửi thứ hai bị báo trùng lịch.
+- Trong đợt dồn tải, bản cũ dùng hết 100 kết nối mặc định của PostgreSQL.
+
+#### Điều kiện và giới hạn của phép đo
+
+- Phép đo chạy trên một máy cá nhân cố định, chưa chạy trên CPU Kaggle.
+- Nhánh cải tiến 1 không biên dịch được do lỗi định dạng IDE0037. Khi đo, việc kiểm tra định dạng lúc build được tắt cho cả ba phiên bản, không ảnh hưởng hành vi chạy.
+- Nhánh cải tiến 1 chưa có migration, nên bảng đọc và khóa chính `apartment_id`, `date` được tạo bằng script đo.
+- Mức ghi log được hạ xuống Warning cho mọi phiên bản để việc ghi log không làm nhiễu số liệu.
+- Giới hạn kết nối PostgreSQL được nâng lên 300 cho phần đo cải tiến 2.
