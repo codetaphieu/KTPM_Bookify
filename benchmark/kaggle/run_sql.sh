@@ -12,12 +12,18 @@ chmod 777 "$OUT"
 step() { printf '\n==> %s\n' "$*"; }
 
 if ! command -v pg_ctlcluster >/dev/null || [ ! -d /usr/lib/postgresql/16 ]; then
-  step "Cài PostgreSQL 16"
+  step "Cài PostgreSQL 16, bước này mất khoảng 3 đến 8 phút"
   export DEBIAN_FRONTEND=noninteractive
+  echo "Cập nhật danh sách gói"
   apt-get update -qq
+  echo "Cài postgresql-common"
   apt-get install -y -qq postgresql-common >/dev/null
+  echo "Thêm kho PostgreSQL chính thức"
   /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
-  apt-get install -y -qq postgresql-16 >/dev/null
+  echo "Tải và cài postgresql-16"
+  apt-get install -y -q -o Dpkg::Progress-Fancy=0 postgresql-16 | grep -E --line-buffered '^(Get|Setting up)' || true
+  [ -d /usr/lib/postgresql/16 ] || { echo "Cài PostgreSQL 16 thất bại" >&2; exit 1; }
+  echo "Đã cài xong PostgreSQL 16"
 fi
 pg_ctlcluster 16 main start 2>/dev/null || true
 
