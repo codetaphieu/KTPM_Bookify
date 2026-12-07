@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include=".files\bookify-realm-export.json">
+    <None Include="..\..\.files\bookify-realm-export.json" Link=".files\bookify-realm-export.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
