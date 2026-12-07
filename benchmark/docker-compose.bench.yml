@@ -1,0 +1,47 @@
+name: bookify-bench
+
+services:
+  bookify-db:
+    image: postgres:16
+    command: postgres -c max_connections=300
+    environment:
+      - POSTGRES_DB=bookify
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    cpus: 4
+    mem_limit: 2g
+
+  bookify-idp:
+    image: quay.io/keycloak/keycloak:latest
+    command: start-dev
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+    volumes:
+      - ${BENCH_WORK}/keycloak-data:/opt/keycloak/data
+
+  bookify-redis:
+    image: redis:latest
+
+  api:
+    image: ${API_IMAGE:-bookify-bench:main}
+    cpus: 4
+    mem_limit: 2g
+    env_file:
+      - ${BENCH_WORK}/secrets.env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__Database=Host=bookify-db;Port=5432;Database=bookify;Username=postgres;Password=postgres;
+      - ConnectionStrings__Cache=bookify-redis:6379
+      - Authentication__ValidIssuer=http://bookify-idp:8080/realms/bookify
+      - Authentication__MetadataUrl=http://bookify-idp:8080/realms/bookify/.well-known/openid-configuration
+      - Keycloak__BaseUrl=http://bookify-idp:8080
+      - Keycloak__AdminUrl=http://bookify-idp:8080/admin/realms/bookify/
+      - Keycloak__TokenUrl=http://bookify-idp:8080/realms/bookify/protocol/openid-connect/token
+      - Serilog__MinimumLevel__Default=Warning
+      - Serilog__MinimumLevel__Override__Microsoft=Warning
+    depends_on:
+      - bookify-db
+      - bookify-idp
+      - bookify-redis

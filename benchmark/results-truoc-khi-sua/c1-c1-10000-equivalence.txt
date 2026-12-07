@@ -1,0 +1,5 @@
+ so_khoang_ngay | so_khoang_ket_qua_khac 
+----------------+------------------------
+            300 |                      0
+(1 row)
+

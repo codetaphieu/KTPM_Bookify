@@ -1,0 +1,10 @@
+ don_trong_csdl | don_duoc_nhan | don_bi_tu_choi | don_dang_xu_ly | khoang_ngay_khong_ai_dat_duoc 
+----------------+---------------+----------------+----------------+-------------------------------
+             18 |            18 |              0 |              0 |                            82
+(1 row)
+
+ cap_don_dat_trung 
+-------------------
+                 0
+(1 row)
+

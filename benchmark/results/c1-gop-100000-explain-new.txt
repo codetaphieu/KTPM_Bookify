@@ -1,0 +1,16 @@
+                                                                             QUERY PLAN                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop Anti Join  (cost=0.42..872.71 rows=1 width=16) (actual time=0.106..0.693 rows=4 loops=1)
+   Buffers: shared hit=399
+   ->  Seq Scan on apartments a  (cost=0.00..4.00 rows=100 width=16) (actual time=0.005..0.016 rows=100 loops=1)
+         Buffers: shared hit=3
+   ->  Index Only Scan using pk_apartment_booked_dates on apartment_booked_dates abd  (cost=0.42..19.39 rows=4 width=16) (actual time=0.006..0.006 rows=1 loops=100)
+         Index Cond: ((apartment_id = a.id) AND (date >= '2009-08-01'::date) AND (date <= '2009-08-08'::date))
+         Heap Fetches: 96
+         Buffers: shared hit=396
+ Planning:
+   Buffers: shared hit=289
+ Planning Time: 0.972 ms
+ Execution Time: 0.771 ms
+(12 rows)
+

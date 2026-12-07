@@ -1,0 +1,15 @@
+ don_trong_csdl | don_duoc_nhan | don_bi_tu_choi | don_dang_xu_ly | khoang_ngay_khong_ai_dat_duoc 
+----------------+---------------+----------------+----------------+-------------------------------
+            200 |           100 |            100 |              0 |                             0
+(1 row)
+
+ cap_don_dat_trung 
+-------------------
+                 0
+(1 row)
+
+ so_don_qua_hang_doi | p50_den_ket_qua_ms | p95_den_ket_qua_ms | max_den_ket_qua_ms 
+---------------------+--------------------+--------------------+--------------------
+                 200 |                869 |               1329 |               1360
+(1 row)
+
