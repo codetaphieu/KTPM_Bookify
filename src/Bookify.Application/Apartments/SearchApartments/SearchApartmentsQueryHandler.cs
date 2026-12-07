@@ -2,7 +2,6 @@
 using Bookify.Application.Abstractions.Data;
 using Bookify.Application.Abstractions.Messaging;
 using Bookify.Domain.Abstractions;
-using Bookify.Domain.Bookings;
 using Dapper;
 
 namespace Bookify.Application.Apartments.SearchApartments;
@@ -10,13 +9,6 @@ namespace Bookify.Application.Apartments.SearchApartments;
 internal sealed class SearchApartmentsQueryHandler
     : IQueryHandler<SearchApartmentsQuery, IReadOnlyList<ApartmentResponse>>
 {
-    private static readonly int[] ActiveBookingStatuses =
-    {
-        (int)BookingStatus.Reserved,
-        (int)BookingStatus.Confirmed,
-        (int)BookingStatus.Completed
-    };
-
     private readonly ISqlConnectionFactory _sqlConnectionFactory;
 
     public SearchApartmentsQueryHandler(ISqlConnectionFactory sqlConnectionFactory)
@@ -49,12 +41,11 @@ internal sealed class SearchApartmentsQueryHandler
             WHERE NOT EXISTS
             (
                 SELECT 1
-                FROM bookings AS b
+                FROM apartment_booked_dates AS d
                 WHERE
-                    b.apartment_id = a.id AND
-                    b.duration_start <= @EndDate AND
-                    b.duration_end >= @StartDate AND
-                    b.status = ANY(@ActiveBookingStatuses)
+                    d.apartment_id = a.id AND
+                    d.date >= @StartDate AND
+                    d.date <= @EndDate
             )
             """;
 
@@ -70,8 +61,7 @@ internal sealed class SearchApartmentsQueryHandler
                 new
                 {
                     request.StartDate,
-                    request.EndDate,
-                    ActiveBookingStatuses
+                    request.EndDate
                 },
                 splitOn: "Country");
 
