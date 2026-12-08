@@ -364,7 +364,8 @@ FodyWeavers.xsd
 /.containers/identity/h2/keycloakdb.mv.db
 /.containers/identity/h2/keycloakdb.trace.db
 
-.files/
+.files/*
+!.files/bookify-realm-export.json
 .git/
 .idea/
 docs/ghi-chu-van-dap.md
